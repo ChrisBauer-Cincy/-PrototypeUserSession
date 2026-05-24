@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LCP Specialty Filter Prototypes</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f6f8;color:#1a2a3a;}
+
+  .tab-nav{display:flex;background:#1a2a3a;padding:0 24px;}
+  .tab-btn{padding:14px 28px;background:none;border:none;color:#8899aa;font-size:15px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;}
+  .tab-btn:hover{color:#fff;}
+  .tab-btn.active{color:#fff;border-bottom-color:#0097a9;}
+
+  .tab-content{display:none;padding:32px;max-width:920px;margin:0 auto;}
+  .tab-content.active{display:block;}
+
+  .version-title{font-size:22px;font-weight:700;color:#1a2a3a;margin-bottom:24px;}
+
+  .filter-bar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;align-items:center;}
+  .filter-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#fff;border:1.5px solid #ccd3da;border-radius:24px;font-size:13px;color:#3a4a5a;cursor:pointer;transition:all .15s;position:relative;}
+  .filter-btn:hover{border-color:#0097a9;color:#0097a9;}
+  .filter-btn .arrow{font-size:10px;opacity:.6;}
+  .filter-btn.fav{color:#0097a9;border-color:#0097a9;}
+  .filter-btn.has-sel{border-color:#0097a9;color:#0097a9;font-weight:600;}
+  .count-badge{display:inline-flex;align-items:center;justify-content:center;background:#0097a9;color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;margin-left:2px;}
+
+  .dropdown-wrap{position:relative;display:inline-block;}
+  .dd-panel{position:absolute;top:calc(100% + 6px);left:0;width:320px;background:#fff;border:1.5px solid #ccd3da;border-radius:10px;box-shadow:0 10px 32px rgba(0,0,0,.13);z-index:200;display:none;overflow:hidden;}
+  .dd-panel.open{display:block;}
+  .dd-search{padding:12px;border-bottom:1px solid #e2e6ea;}
+  .dd-search input{width:100%;padding:9px 12px 9px 34px;border:1.5px solid #ccd3da;border-radius:6px;font-size:13px;outline:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238899aa' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.156a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E") 10px center no-repeat;}
+  .dd-search input:focus{border-color:#0097a9;}
+  .dd-list{max-height:260px;overflow-y:auto;}
+  .dd-item{padding:9px 16px;font-size:13px;color:#3a4a5a;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .1s;}
+  .dd-item:hover{background:#e8f7f9;color:#0097a9;}
+  .dd-item.sel{background:#e0f4f6;color:#006878;font-weight:600;}
+  .dd-check{width:16px;height:16px;border:1.5px solid #ccd3da;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;flex-shrink:0;transition:all .15s;}
+  .dd-item.sel .dd-check{background:#0097a9;border-color:#0097a9;color:#fff;}
+  .dd-footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid #e2e6ea;}
+  .dd-clear{font-size:12px;color:#0097a9;cursor:pointer;font-weight:500;background:none;border:none;}
+  .dd-clear:hover{text-decoration:underline;}
+  .dd-apply{font-size:12px;color:#fff;background:#0097a9;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font-weight:600;}
+  .dd-apply:hover{background:#007c8a;}
+
+  .dd-section-title{font-size:11px;font-weight:700;color:#8899aa;text-transform:uppercase;letter-spacing:.5px;padding:10px 16px 4px;}
+  .dd-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#e0f4f6;border:1px solid #b2e0e6;border-radius:14px;font-size:11px;color:#006878;font-weight:500;margin:2px;}
+  .dd-chip-x{cursor:pointer;font-size:12px;opacity:.7;}
+  .dd-chip-x:hover{opacity:1;color:#c0392b;}
+  .dd-chips-wrap{padding:6px 16px 10px;display:flex;flex-wrap:wrap;gap:4px;min-height:28px;}
+  .dd-related-item{padding:8px 16px;font-size:13px;color:#3a4a5a;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .1s;}
+  .dd-related-item:hover{background:#e8f7f9;color:#0097a9;}
+  .dd-related-item .ri-plus{color:#0097a9;font-weight:700;font-size:14px;}
+  .dd-empty{text-align:center;padding:16px;color:#8899aa;font-size:12px;}
+  .dd-divider{height:1px;background:#e2e6ea;margin:4px 0;}
+
+  .dd-cat{padding:8px 16px;font-size:11px;font-weight:700;color:#6a7a8a;background:#f8f9fa;border-bottom:1px solid #e2e6ea;text-transform:uppercase;letter-spacing:.5px;}
+  .dd-item.sub{padding-left:40px;}
+
+  /* Sort dropdown */
+  .sort-panel{position:absolute;top:calc(100% + 6px);left:0;width:200px;background:#fff;border:1.5px solid #ccd3da;border-radius:10px;box-shadow:0 10px 32px rgba(0,0,0,.13);z-index:200;display:none;overflow:hidden;}
+  .sort-panel.open{display:block;}
+  .sort-item{padding:10px 16px;font-size:13px;color:#3a4a5a;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .1s;}
+  .sort-item:hover{background:#e8f7f9;color:#0097a9;}
+  .sort-item.active{background:#e0f4f6;color:#006878;font-weight:600;}
+  .sort-item .sort-check{width:14px;font-size:12px;color:#0097a9;flex-shrink:0;}
+
+  .search-box{position:relative;margin-bottom:16px;}
+  .search-input{width:100%;padding:12px 16px 12px 42px;border:1.5px solid #ccd3da;border-radius:8px;font-size:14px;background:#fff;outline:none;transition:border-color .2s;}
+  .search-input:focus{border-color:#0097a9;box-shadow:0 0 0 3px rgba(0,151,169,.1);}
+  .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8899aa;font-size:16px;pointer-events:none;}
+
+  .autocomplete{position:absolute;top:100%;left:0;right:0;background:#fff;border:1.5px solid #ccd3da;border-radius:8px;margin-top:4px;max-height:240px;overflow-y:auto;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.1);display:none;}
+  .autocomplete.show{display:block;}
+  .ac-item{padding:10px 16px;cursor:pointer;font-size:13px;color:#3a4a5a;transition:background .1s;}
+  .ac-item:hover{background:#e8f7f9;color:#0097a9;}
+  .ac-item.sel{background:#e0f4f6;color:#0097a9;font-weight:600;}
+
+  .chips-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;min-height:32px;}
+  .chips-label{font-size:13px;font-weight:600;color:#0097a9;}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#e0f4f6;border:1px solid #b2e0e6;border-radius:16px;font-size:12px;color:#006878;font-weight:500;}
+  .chip-x{cursor:pointer;font-size:14px;line-height:1;opacity:.7;transition:opacity .15s;margin-left:2px;}
+  .chip-x:hover{opacity:1;color:#c0392b;}
+
+  .related-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;min-height:28px;}
+  .related-row-label{font-size:12px;font-weight:700;color:#8899aa;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;}
+  .related-pill{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;background:#fff;border:1.5px dashed #0097a9;border-radius:16px;font-size:12px;color:#0097a9;font-weight:500;cursor:pointer;transition:all .15s;}
+  .related-pill:hover{background:#e0f4f6;border-style:solid;}
+  .related-pill .rp-plus{font-weight:700;font-size:13px;}
+
+  .content-card{background:#fff;border:1px solid #e2e6ea;border-radius:8px;padding:16px 20px;margin-bottom:12px;transition:box-shadow .2s;}
+  .content-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.06);}
+  .card-header{display:flex;justify-content:space-between;align-items:flex-start;}
+  .card-title{font-size:15px;font-weight:600;color:#1a2a3a;margin-bottom:6px;}
+  .card-desc{font-size:13px;color:#6a7a8a;line-height:1.5;}
+  .card-time{font-size:12px;color:#8899aa;white-space:nowrap;margin-left:16px;}
+  .card-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+  .card-tag{font-size:11px;padding:3px 8px;background:#f0f2f5;border-radius:4px;color:#6a7a8a;}
+
+  .divider{height:1px;background:#e2e6ea;margin:20px 0;}
+  .empty-state{text-align:center;padding:30px;color:#8899aa;font-size:13px;}
+  .none-label{font-size:12px;color:#8899aa;}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#ccd3da;border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div class="tab-nav">
+  <button class="tab-btn active" data-tab="v1">V1: Current (Search/Select)</button>
+  <button class="tab-btn" data-tab="v2">V2: Related Specialty</button>
+  <button class="tab-btn" data-tab="v3">V3: Category / Hierarchy</button>
+</div>
+
+<!-- ===================== V1 ===================== -->
+<div id="v1" class="tab-content active">
+  <div class="version-title">V1: Current (Search/Select)</div>
+  <div class="filter-bar">
+    <div class="dropdown-wrap" id="v1-dd-wrap">
+      <button class="filter-btn" id="v1-spec-btn">By specialty <span class="arrow">&#9660;</span></button>
+      <div class="dd-panel" id="v1-dd">
+        <div class="dd-search"><input type="text" id="v1-dd-search" placeholder="Search specialties..." autocomplete="off"></div>
+        <div class="dd-list" id="v1-dd-list"></div>
+        <div class="dd-footer">
+          <button class="dd-clear" id="v1-dd-clear">Clear all</button>
+          <button class="dd-apply" id="v1-dd-apply">Apply</button>
+        </div>
+      </div>
+    </div>
+    <button class="filter-btn">By content type <span class="arrow">&#9660;</span></button>
+    <button class="filter-btn fav">&#9733; Favorites</button>
+    <div class="dropdown-wrap" id="v1-sort-wrap">
+      <button class="filter-btn" id="v1-sort-btn">Sort by <span class="arrow">&#9660;</span></button>
+      <div class="sort-panel" id="v1-sort-panel"></div>
+    </div>
+  </div>
+  <div class="search-box">
+    <span class="search-icon">&#128269;</span>
+    <input type="text" class="search-input" id="v1-search" placeholder="Search by specialty or keyword..." autocomplete="off">
+    <div class="autocomplete" id="v1-ac"></div>
+  </div>
+  <div class="chips-row" id="v1-chips"></div>
+  <div class="divider"></div>
+  <div id="v1-results"></div>
+</div>
+
+<!-- ===================== V2 ===================== -->
+<div id="v2" class="tab-content">
+  <div class="version-title">V2: Related Specialty</div>
+  <div class="filter-bar">
+    <div class="dropdown-wrap" id="v2-dd-wrap">
+      <button class="filter-btn" id="v2-spec-btn">By specialty <span class="arrow">&#9660;</span></button>
+      <div class="dd-panel" id="v2-dd" style="width:340px;">
+        <div class="dd-search"><input type="text" id="v2-dd-search" placeholder="Search specialties..." autocomplete="off"></div>
+        <div class="dd-section-title">Selected</div>
+        <div class="dd-chips-wrap" id="v2-dd-chips"></div>
+        <div class="dd-section-title">Related Specialties</div>
+        <div id="v2-dd-related" style="max-height:140px;overflow-y:auto;"></div>
+        <div class="dd-divider"></div>
+        <div class="dd-section-title">All Specialties</div>
+        <div class="dd-list" id="v2-dd-list" style="max-height:200px;"></div>
+      </div>
+    </div>
+    <button class="filter-btn">By content type <span class="arrow">&#9660;</span></button>
+    <button class="filter-btn fav">&#9733; Favorites</button>
+    <div class="dropdown-wrap" id="v2-sort-wrap">
+      <button class="filter-btn" id="v2-sort-btn">Sort by <span class="arrow">&#9660;</span></button>
+      <div class="sort-panel" id="v2-sort-panel"></div>
+    </div>
+  </div>
+  <div class="search-box">
+    <span class="search-icon">&#128269;</span>
+    <input type="text" class="search-input" id="v2-search" placeholder="Search by specialty or keyword..." autocomplete="off">
+    <div class="autocomplete" id="v2-ac"></div>
+  </div>
+  <div class="chips-row" id="v2-chips"></div>
+  <div class="related-row" id="v2-related-row"></div>
+  <div class="divider"></div>
+  <div id="v2-results"></div>
+</div>
+
+<!-- ===================== V3 ===================== -->
+<div id="v3" class="tab-content">
+  <div class="version-title">V3: Category / Hierarchy</div>
+  <div class="filter-bar">
+    <div class="dropdown-wrap" id="v3-dd-wrap">
+      <button class="filter-btn" id="v3-spec-btn">By specialty <span class="arrow">&#9660;</span></button>
+      <div class="dd-panel" id="v3-dd" style="width:340px;">
+        <div class="dd-search"><input type="text" id="v3-dd-search" placeholder="Search specialties..." autocomplete="off"></div>
+        <div id="v3-dd-hier" style="max-height:300px;overflow-y:auto;"></div>
+        <div class="dd-footer">
+          <button class="dd-clear" id="v3-dd-clear">Clear all</button>
+          <button class="dd-apply" id="v3-dd-apply">Apply</button>
+        </div>
+      </div>
+    </div>
+    <button class="filter-btn">By content type <span class="arrow">&#9660;</span></button>
+    <button class="filter-btn fav">&#9733; Favorites</button>
+    <div class="dropdown-wrap" id="v3-sort-wrap">
+      <button class="filter-btn" id="v3-sort-btn">Sort by <span class="arrow">&#9660;</span></button>
+      <div class="sort-panel" id="v3-sort-panel"></div>
+    </div>
+  </div>
+  <div class="search-box">
+    <span class="search-icon">&#128269;</span>
+    <input type="text" class="search-input" id="v3-search" placeholder="Search by specialty or keyword..." autocomplete="off">
+    <div class="autocomplete" id="v3-ac"></div>
+  </div>
+  <div class="chips-row" id="v3-chips"></div>
+  <div class="divider"></div>
+  <div id="v3-results"></div>
+</div>
+
+<script>
+(function(){
+  // ============ DATA ============
+  var specs=["Administrative","Adolescent and Young Adult Medicine","Allergy, Asthma and Immunology","Anesthesiology and Pain Management","Audiology","Behavioral and Mental Health","Biomedical Informatics","Cardiac Intensive Care","Cardiology","Cardiothoracic Surgery","General Cardiology","Interventional Cardiology","Interventional Radiology","Neonatology","Pulmonology","Surgical Specialties","Therapy and Rehabilitation"];
+
+  var relMap={"Cardiology":["Cardiac Intensive Care","Cardiothoracic Surgery","Pulmonology","Interventional Radiology","General Cardiology","Interventional Cardiology"],"Neonatology":["Pulmonology","Cardiac Intensive Care"],"Behavioral and Mental Health":["Adolescent and Young Adult Medicine","Anesthesiology and Pain Management"],"Pulmonology":["Cardiology","Cardiac Intensive Care","Cardiothoracic Surgery"],"Allergy, Asthma and Immunology":["Pulmonology","Audiology"],"Audiology":["Allergy, Asthma and Immunology","Anesthesiology and Pain Management"],"Administrative":["Biomedical Informatics"],"Biomedical Informatics":["Administrative"],"Surgical Specialties":["Cardiothoracic Surgery","Therapy and Rehabilitation"],"Therapy and Rehabilitation":["Surgical Specialties","Anesthesiology and Pain Management"],"Cardiac Intensive Care":["Cardiology","Neonatology","Pulmonology"],"General Cardiology":["Cardiology","Interventional Cardiology"],"Interventional Cardiology":["Cardiology","General Cardiology"],"Cardiothoracic Surgery":["Surgical Specialties","Cardiology"],"Interventional Radiology":["Cardiology"],"Adolescent and Young Adult Medicine":["Behavioral and Mental Health"],"Anesthesiology and Pain Management":["Audiology","Therapy and Rehabilitation"]};
+
+  var cards=[
+    {title:"Onboarding Health and Mental Health Staff",desc:"Training with behavioral health focus including initial training, recruiting resources, and ongoing support.",time:"8 min",mins:8,tags:["Behavioral and Mental Health"]},
+    {title:"BMC Professionalism and Administrative Staff",desc:"Professional development modules for administrative and clinical staff timelines and expectations.",time:"4 min",mins:4,tags:["Administrative"]},
+    {title:"Eating Disorders: Assessment and Screening",desc:"Eating disorder identification and screening for well-child visits and specialty referrals.",time:"9 min",mins:9,tags:["Behavioral and Mental Health"]},
+    {title:"Cardiology Fundamentals for New Fellows",desc:"Core training covering cardiac diagnostics, imaging protocols, and patient management pathways.",time:"12 min",mins:12,tags:["Cardiology","General Cardiology"]},
+    {title:"Neonatal Intensive Care Protocols",desc:"Standard care protocols for NICU including ventilation management and nutrition guidelines.",time:"15 min",mins:15,tags:["Neonatology"]},
+    {title:"Interventional Cardiology Procedures",desc:"Overview of catheter-based treatments, stent placement, and post-procedure monitoring.",time:"10 min",mins:10,tags:["Interventional Cardiology","Cardiology"]},
+    {title:"Pulmonary Function Testing Guide",desc:"Comprehensive guide to spirometry, lung volume testing, and diffusion capacity assessment.",time:"7 min",mins:7,tags:["Pulmonology"]},
+    {title:"Pediatric Allergy Management",desc:"Best practices for allergy testing, immunotherapy protocols, and asthma action plans.",time:"6 min",mins:6,tags:["Allergy, Asthma and Immunology"]},
+    {title:"Post-Surgical Rehabilitation Pathways",desc:"Rehabilitation timelines and therapy milestones for common pediatric surgical procedures.",time:"11 min",mins:11,tags:["Therapy and Rehabilitation","Surgical Specialties"]},
+    {title:"Development Screening: 3 to 5 Years",desc:"Focusing on identification, referral, autism spectrum disorder and global developmental delay.",time:"9 min",mins:9,tags:["Adolescent and Young Adult Medicine"]}
+  ];
+
+  var hier=[
+    {type:"cat",name:"Medical Specialties"},
+    {type:"parent",name:"Cardiology"},
+    {type:"sub",name:"General Cardiology"},
+    {type:"sub",name:"Cardiac Intensive Care"},
+    {type:"sub",name:"Interventional Cardiology"},
+    {type:"parent",name:"Pulmonology"},
+    {type:"parent",name:"Neonatology"},
+    {type:"parent",name:"Allergy, Asthma and Immunology"},
+    {type:"parent",name:"Behavioral and Mental Health"},
+    {type:"parent",name:"Audiology"},
+    {type:"parent",name:"Anesthesiology and Pain Management"},
+    {type:"parent",name:"Adolescent and Young Adult Medicine"},
+    {type:"cat",name:"Surgical Specialties"},
+    {type:"parent",name:"Cardiothoracic Surgery"},
+    {type:"parent",name:"Therapy and Rehabilitation"},
+    {type:"cat",name:"Other"},
+    {type:"parent",name:"Administrative"},
+    {type:"parent",name:"Biomedical Informatics"},
+    {type:"parent",name:"Interventional Radiology"}
+  ];
+
+  var sortOptions=[
+    {key:"title-asc",label:"Title (A\u2013Z)"},
+    {key:"title-desc",label:"Title (Z\u2013A)"},
+    {key:"dur-asc",label:"Duration (Shortest)"},
+    {key:"dur-desc",label:"Duration (Longest)"}
+  ];
+
+  // ============ UTILS ============
+  function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+
+  function sortCards(arr,sortKey){
+    if(!sortKey)return arr;
+    var copy=arr.slice();
+    if(sortKey==="title-asc")copy.sort(function(a,b){return a.title.localeCompare(b.title);});
+    else if(sortKey==="title-desc")copy.sort(function(a,b){return b.title.localeCompare(a.title);});
+    else if(sortKey==="dur-asc")copy.sort(function(a,b){return a.mins-b.mins;});
+    else if(sortKey==="dur-desc")copy.sort(function(a,b){return b.mins-a.mins;});
+    return copy;
+  }
+
+  function renderCards(id,sel,sortKey){
+    var el=document.getElementById(id);
+    var f=cards;
+    if(sel.length>0)f=cards.filter(function(c){return c.tags.some(function(t){return sel.indexOf(t)!==-1;});});
+    f=sortCards(f,sortKey);
+    if(f.length===0){el.innerHTML='<div class="empty-state">No matching content. Try different specialties.</div>';return;}
+    el.innerHTML=f.map(function(c){
+      return '<div class="content-card"><div class="card-header"><div><div class="card-title">'+esc(c.title)+'</div><div class="card-desc">'+esc(c.desc)+'</div><div class="card-tags">'+c.tags.map(function(t){return '<span class="card-tag">'+esc(t)+'</span>';}).join("")+'</div></div><div class="card-time">'+esc(c.time)+'</div></div></div>';
+    }).join("");
+  }
+
+  function buildChips(el,label,sel,onRemove){
+    var h='<span class="chips-label">'+esc(label)+'</span>';
+    if(sel.length===0)h+='<span class="none-label">None selected</span>';
+    else sel.forEach(function(s){h+='<span class="chip"><span>'+esc(s)+'</span><span class="chip-x" data-val="'+esc(s)+'">&#10005;</span></span>';});
+    el.innerHTML=h;
+    el.querySelectorAll(".chip-x").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();onRemove(b.getAttribute("data-val"));});});
+  }
+
+  function buildAcItems(acEl,q,sel,onSelect){
+    q=q.toLowerCase().trim();
+    if(!q){acEl.classList.remove("show");return;}
+    var m=specs.filter(function(s){return s.toLowerCase().indexOf(q)!==-1;});
+    if(!m.length){acEl.classList.remove("show");return;}
+    acEl.innerHTML=m.map(function(s){var isSel=sel.indexOf(s)!==-1;return '<div class="ac-item'+(isSel?" sel":"")+'" data-val="'+esc(s)+'">'+(isSel?"&#10003; ":"")+esc(s)+'</div>';}).join("");
+    acEl.classList.add("show");
+    acEl.querySelectorAll(".ac-item").forEach(function(it){it.addEventListener("click",function(e){e.stopPropagation();onSelect(it.getAttribute("data-val"));});});
+  }
+
+  function updateSpecBtn(btn,sel){
+    if(sel.length>0){btn.innerHTML='By specialty <span class="count-badge">'+sel.length+'</span> <span class="arrow">&#9660;</span>';btn.classList.add("has-sel");}
+    else{btn.innerHTML='By specialty <span class="arrow">&#9660;</span>';btn.classList.remove("has-sel");}
+  }
+
+  function getRelated(sel){
+    var all=[];
+    sel.forEach(function(s){var r=relMap[s];if(r)r.forEach(function(x){if(all.indexOf(x)===-1&&sel.indexOf(x)===-1)all.push(x);});});
+    return all;
+  }
+
+  function buildDDCheckList(container,q,sel,onToggle){
+    q=(q||"").toLowerCase().trim();
+    var list=specs;
+    if(q)list=specs.filter(function(s){return s.toLowerCase().indexOf(q)!==-1;});
+    container.innerHTML=list.map(function(s){var isSel=sel.indexOf(s)!==-1;return '<div class="dd-item'+(isSel?" sel":"")+'" data-val="'+esc(s)+'"><span class="dd-check">'+(isSel?"&#10003;":"")+'</span><span>'+esc(s)+'</span></div>';}).join("");
+    if(!list.length)container.innerHTML='<div class="dd-empty">No matches found</div>';
+    container.querySelectorAll(".dd-item").forEach(function(it){it.addEventListener("click",function(e){e.stopPropagation();onToggle(it.getAttribute("data-val"));});});
+  }
+
+  function buildSortPanel(panelEl,currentSort,onSelect){
+    panelEl.innerHTML=sortOptions.map(function(o){
+      var isActive=currentSort===o.key;
+      return '<div class="sort-item'+(isActive?" active":"")+'" data-sort="'+o.key+'"><span class="sort-check">'+(isActive?"&#10003;":"")+'</span>'+esc(o.label)+'</div>';
+    }).join("");
+    panelEl.querySelectorAll(".sort-item").forEach(function(it){
+      it.addEventListener("click",function(e){
+        e.stopPropagation();
+        onSelect(it.getAttribute("data-sort"));
+        panelEl.classList.remove("open");
+      });
+    });
+  }
+
+  function updateSortBtn(btn,sortKey){
+    if(sortKey){
+      var label="";
+      sortOptions.forEach(function(o){if(o.key===sortKey)label=o.label;});
+      btn.innerHTML='Sort by: '+esc(label)+' <span class="arrow">&#9660;</span>';
+      btn.classList.add("has-sel");
+    }else{
+      btn.innerHTML='Sort by <span class="arrow">&#9660;</span>';
+      btn.classList.remove("has-sel");
+    }
+  }
+
+  // ============ TAB SWITCHING ============
+  document.querySelectorAll(".tab-btn").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      document.querySelectorAll(".tab-btn").forEach(function(b){b.classList.remove("active");});
+      document.querySelectorAll(".tab-content").forEach(function(c){c.classList.remove("active");});
+      btn.classList.add("active");
+      document.getElementById(btn.getAttribute("data-tab")).classList.add("active");
+    });
+  });
+
+  // ============ CLOSE PANELS ON OUTSIDE CLICK ============
+  document.addEventListener("click",function(e){
+    if(!e.target.closest(".search-box"))document.querySelectorAll(".autocomplete").forEach(function(a){a.classList.remove("show");});
+    ["v1","v2","v3"].forEach(function(v){
+      var wrap=document.getElementById(v+"-dd-wrap");
+      var panel=document.getElementById(v+"-dd");
+      if(panel&&panel.classList.contains("open")&&!wrap.contains(e.target))panel.classList.remove("open");
+      var sWrap=document.getElementById(v+"-sort-wrap");
+      var sPanel=document.getElementById(v+"-sort-panel");
+      if(sPanel&&sPanel.classList.contains("open")&&!sWrap.contains(e.target))sPanel.classList.remove("open");
+    });
+  });
+
+  // ============================================================
+  //  V1: Current (Search/Select)
+  // ============================================================
+  var v1Sel=[];
+  var v1Sort="";
+  var v1Search=document.getElementById("v1-search");
+  var v1Ac=document.getElementById("v1-ac");
+  var v1Chips=document.getElementById("v1-chips");
+  var v1Btn=document.getElementById("v1-spec-btn");
+  var v1DD=document.getElementById("v1-dd");
+  var v1DDS=document.getElementById("v1-dd-search");
+  var v1DDL=document.getElementById("v1-dd-list");
+  var v1SortBtn=document.getElementById("v1-sort-btn");
+  var v1SortPanel=document.getElementById("v1-sort-panel");
+
+  function v1Toggle(val){var idx=v1Sel.indexOf(val);if(idx===-1)v1Sel.push(val);else v1Sel.splice(idx,1);v1Render();}
+  function v1Render(){
+    buildChips(v1Chips,"Filters:",v1Sel,function(v){v1Sel=v1Sel.filter(function(x){return x!==v;});v1Render();});
+    renderCards("v1-results",v1Sel,v1Sort);
+    updateSpecBtn(v1Btn,v1Sel);
+    buildDDCheckList(v1DDL,v1DDS.value,v1Sel,v1Toggle);
+    updateSortBtn(v1SortBtn,v1Sort);
+    buildSortPanel(v1SortPanel,v1Sort,function(key){v1Sort=(v1Sort===key)?"":key;v1Render();});
+  }
+
+  v1Btn.addEventListener("click",function(e){e.stopPropagation();v1DD.classList.toggle("open");v1DDS.value="";v1Render();if(v1DD.classList.contains("open"))setTimeout(function(){v1DDS.focus();},50);});
+  v1DDS.addEventListener("input",function(){v1Render();});
+  document.getElementById("v1-dd-clear").addEventListener("click",function(e){e.stopPropagation();v1Sel=[];v1Render();});
+  document.getElementById("v1-dd-apply").addEventListener("click",function(e){e.stopPropagation();v1DD.classList.remove("open");});
+  v1SortBtn.addEventListener("click",function(e){e.stopPropagation();v1SortPanel.classList.toggle("open");buildSortPanel(v1SortPanel,v1Sort,function(key){v1Sort=(v1Sort===key)?"":key;v1Render();});});
+  v1Search.addEventListener("input",function(){buildAcItems(v1Ac,v1Search.value,v1Sel,function(val){if(v1Sel.indexOf(val)===-1)v1Sel.push(val);v1Search.value="";v1Ac.classList.remove("show");v1Render();});});
+  v1Search.addEventListener("focus",function(){if(v1Search.value.trim())buildAcItems(v1Ac,v1Search.value,v1Sel,function(val){if(v1Sel.indexOf(val)===-1)v1Sel.push(val);v1Search.value="";v1Ac.classList.remove("show");v1Render();});});
+  v1Render();
+
+  // ============================================================
+  //  V2: Related Specialty
+  // ============================================================
+  var v2Sel=[];
+  var v2Sort="";
+  var v2Search=document.getElementById("v2-search");
+  var v2Ac=document.getElementById("v2-ac");
+  var v2Chips=document.getElementById("v2-chips");
+  var v2RelRow=document.getElementById("v2-related-row");
+  var v2Btn=document.getElementById("v2-spec-btn");
+  var v2DD=document.getElementById("v2-dd");
+  var v2DDS=document.getElementById("v2-dd-search");
+  var v2DDChips=document.getElementById("v2-dd-chips");
+  var v2DDRel=document.getElementById("v2-dd-related");
+  var v2DDList=document.getElementById("v2-dd-list");
+  var v2SortBtn=document.getElementById("v2-sort-btn");
+  var v2SortPanel=document.getElementById("v2-sort-panel");
+
+  function v2Toggle(val){var idx=v2Sel.indexOf(val);if(idx===-1)v2Sel.push(val);else v2Sel.splice(idx,1);v2Render();}
+
+  function v2Render(){
+    buildChips(v2Chips,"Filters:",v2Sel,function(v){v2Sel=v2Sel.filter(function(x){return x!==v;});v2Render();});
+    var rel=getRelated(v2Sel);
+    if(!v2Sel.length){v2RelRow.innerHTML="";}
+    else if(!rel.length){v2RelRow.innerHTML='<span class="related-row-label">Related:</span><span class="none-label">No additional related specialties</span>';}
+    else{
+      var h='<span class="related-row-label">Related:</span>';
+      rel.forEach(function(r){h+='<span class="related-pill" data-val="'+esc(r)+'"><span class="rp-plus">+</span> '+esc(r)+'</span>';});
+      v2RelRow.innerHTML=h;
+      v2RelRow.querySelectorAll(".related-pill").forEach(function(p){p.addEventListener("click",function(e){e.stopPropagation();var val=p.getAttribute("data-val");if(v2Sel.indexOf(val)===-1)v2Sel.push(val);v2Render();});});
+    }
+    renderCards("v2-results",v2Sel,v2Sort);
+    updateSpecBtn(v2Btn,v2Sel);
+    updateSortBtn(v2SortBtn,v2Sort);
+    buildSortPanel(v2SortPanel,v2Sort,function(key){v2Sort=(v2Sort===key)?"":key;v2Render();});
+    v2RenderDD();
+  }
+
+  function v2RenderDD(){
+    if(!v2Sel.length)v2DDChips.innerHTML='<span class="none-label" style="padding:2px 0;">None selected</span>';
+    else{
+      v2DDChips.innerHTML=v2Sel.map(function(s){return '<span class="dd-chip"><span>'+esc(s)+'</span><span class="dd-chip-x" data-val="'+esc(s)+'">&#10005;</span></span>';}).join("");
+      v2DDChips.querySelectorAll(".dd-chip-x").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();v2Sel=v2Sel.filter(function(x){return x!==b.getAttribute("data-val");});v2Render();});});
+    }
+    var rel=getRelated(v2Sel);
+    if(!v2Sel.length)v2DDRel.innerHTML='<div class="dd-empty">Select a specialty first</div>';
+    else if(!rel.length)v2DDRel.innerHTML='<div class="dd-empty">No additional related specialties</div>';
+    else{
+      v2DDRel.innerHTML=rel.map(function(r){return '<div class="dd-related-item" data-val="'+esc(r)+'"><span class="ri-plus">+</span>'+esc(r)+'</div>';}).join("");
+      v2DDRel.querySelectorAll(".dd-related-item").forEach(function(it){it.addEventListener("click",function(e){e.stopPropagation();var val=it.getAttribute("data-val");if(v2Sel.indexOf(val)===-1)v2Sel.push(val);v2Render();});});
+    }
+    buildDDCheckList(v2DDList,v2DDS.value,v2Sel,v2Toggle);
+  }
+
+  v2Btn.addEventListener("click",function(e){e.stopPropagation();v2DD.classList.toggle("open");v2DDS.value="";v2Render();if(v2DD.classList.contains("open"))setTimeout(function(){v2DDS.focus();},50);});
+  v2DDS.addEventListener("input",function(){v2RenderDD();});
+  v2SortBtn.addEventListener("click",function(e){e.stopPropagation();v2SortPanel.classList.toggle("open");buildSortPanel(v2SortPanel,v2Sort,function(key){v2Sort=(v2Sort===key)?"":key;v2Render();});});
+  v2Search.addEventListener("input",function(){buildAcItems(v2Ac,v2Search.value,v2Sel,function(val){if(v2Sel.indexOf(val)===-1)v2Sel.push(val);v2Search.value="";v2Ac.classList.remove("show");v2Render();});});
+  v2Search.addEventListener("focus",function(){if(v2Search.value.trim())buildAcItems(v2Ac,v2Search.value,v2Sel,function(val){if(v2Sel.indexOf(val)===-1)v2Sel.push(val);v2Search.value="";v2Ac.classList.remove("show");v2Render();});});
+  v2Render();
+
+  // ============================================================
+  //  V3: Category / Hierarchy
+  // ============================================================
+  var v3Sel=[];
+  var v3Sort="";
+  var v3Search=document.getElementById("v3-search");
+  var v3Ac=document.getElementById("v3-ac");
+  var v3Chips=document.getElementById("v3-chips");
+  var v3Btn=document.getElementById("v3-spec-btn");
+  var v3DD=document.getElementById("v3-dd");
+  var v3DDS=document.getElementById("v3-dd-search");
+  var v3DDH=document.getElementById("v3-dd-hier");
+  var v3SortBtn=document.getElementById("v3-sort-btn");
+  var v3SortPanel=document.getElementById("v3-sort-panel");
+
+  function v3Toggle(val){var idx=v3Sel.indexOf(val);if(idx===-1)v3Sel.push(val);else v3Sel.splice(idx,1);v3Render();}
+
+  function v3BuildHier(container,q){
+    q=(q||"").toLowerCase().trim();
+    var html="";
+    hier.forEach(function(item){
+      if(item.type==="cat"){html+='<div class="dd-cat">'+esc(item.name)+'</div>';return;}
+      if(q&&item.name.toLowerCase().indexOf(q)===-1)return;
+      var isSel=v3Sel.indexOf(item.name)!==-1;
+      html+='<div class="dd-item'+(isSel?" sel":"")+(item.type==="sub"?" sub":"")+'" data-val="'+esc(item.name)+'"><span class="dd-check">'+(isSel?"&#10003;":"")+'</span><span>'+esc(item.name)+'</span></div>';
+    });
+    container.innerHTML=html||'<div class="dd-empty">No matches found</div>';
+    container.querySelectorAll(".dd-item").forEach(function(el){
+      el.addEventListener("click",function(e){e.stopPropagation();v3Toggle(el.getAttribute("data-val"));});
+    });
+  }
+
+  function v3Render(){
+    v3BuildHier(v3DDH,v3DDS.value);
+    buildChips(v3Chips,"Filters:",v3Sel,function(v){v3Sel=v3Sel.filter(function(x){return x!==v;});v3Render();});
+    renderCards("v3-results",v3Sel,v3Sort);
+    updateSpecBtn(v3Btn,v3Sel);
+    updateSortBtn(v3SortBtn,v3Sort);
+    buildSortPanel(v3SortPanel,v3Sort,function(key){v3Sort=(v3Sort===key)?"":key;v3Render();});
+  }
+
+  v3Btn.addEventListener("click",function(e){e.stopPropagation();v3DD.classList.toggle("open");v3DDS.value="";v3Render();if(v3DD.classList.contains("open"))setTimeout(function(){v3DDS.focus();},50);});
+  v3DDS.addEventListener("input",function(){v3Render();});
+  document.getElementById("v3-dd-clear").addEventListener("click",function(e){e.stopPropagation();v3Sel=[];v3Render();});
+  document.getElementById("v3-dd-apply").addEventListener("click",function(e){e.stopPropagation();v3DD.classList.remove("open");});
+  v3SortBtn.addEventListener("click",function(e){e.stopPropagation();v3SortPanel.classList.toggle("open");buildSortPanel(v3SortPanel,v3Sort,function(key){v3Sort=(v3Sort===key)?"":key;v3Render();});});
+  v3Search.addEventListener("input",function(){buildAcItems(v3Ac,v3Search.value,v3Sel,function(val){if(v3Sel.indexOf(val)===-1)v3Sel.push(val);v3Search.value="";v3Ac.classList.remove("show");v3Render();});});
+  v3Search.addEventListener("focus",function(){if(v3Search.value.trim())buildAcItems(v3Ac,v3Search.value,v3Sel,function(val){if(v3Sel.indexOf(val)===-1)v3Sel.push(val);v3Search.value="";v3Ac.classList.remove("show");v3Render();});});
+  v3Render();
+
+})();
+</script>
+</body>
+</html>
